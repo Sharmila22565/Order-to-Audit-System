@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order-to-Audit</title>
+    <style>
+      :root {
+        font-family: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        color: #172033;
+        background: #f4f7f6;
+        --ink: #172033;
+        --muted: #667085;
+        --teal: #087c75;
+        --teal-dark: #075d58;
+        --orange: #ef8d45;
+        --line: #e5ebe8;
+        --soft: #f7faf9;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: #f4f7f6; }
+      button, input, select { font: inherit; }
+      button { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+      button:active { transform: scale(.98); }
+      .hidden { display: none !important; }
+      .login-wrap {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1.1fr .9fr;
+        background:
+          radial-gradient(circle at 12% 18%, rgba(239,141,69,.16), transparent 24rem),
+          linear-gradient(135deg, #eef7f4 0%, #fbfaf7 58%, #f3ede4 100%);
+        position: relative;
+        overflow: hidden;
+      }
+      .login-wrap::after {
+        content: "";
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        right: -170px;
+        bottom: -210px;
+        border: 55px solid rgba(8,124,117,.07);
+        border-radius: 50%;
+        animation: floatRing 8s ease-in-out infinite;
+      }
+      @keyframes floatRing { 50% { transform: translate(-18px, -12px) rotate(8deg); } }
+      .login-story {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: clamp(28px, 5vw, 68px);
+        position: relative;
+      }
+      .login-story .brand { padding: 0; }
+      .story-copy { max-width: 620px; margin: auto 0; animation: riseIn .7s cubic-bezier(.2,.8,.2,1) both; }
+      .story-copy .kicker { color: var(--teal); font-weight: 800; letter-spacing: .12em; font-size: 12px; text-transform: uppercase; }
+      .story-copy h1 { color: #122d2a; font-size: clamp(42px, 6vw, 76px); line-height: .98; letter-spacing: -.055em; margin: 18px 0 22px; }
+      .story-copy h1 em { color: var(--orange); font-style: normal; }
+      .story-copy p { color: #58706b; font-size: clamp(16px, 2vw, 20px); line-height: 1.65; max-width: 540px; }
+      .story-metrics { display: flex; gap: 38px; margin-top: 38px; }
+      .story-metrics strong { display: block; color: #163b37; font-size: 22px; }
+      .story-metrics span { color: #728783; font-size: 12px; }
+      .login-card {
+        width: min(520px, calc(100% - 48px));
+        align-self: center;
+        justify-self: center;
+        background: rgba(255,255,255,.92);
+        border: 1px solid rgba(255,255,255,.9);
+        border-radius: 22px;
+        padding: 38px;
+        box-shadow: 0 24px 70px rgba(29,74,67,.15);
+        backdrop-filter: blur(18px);
+        position: relative;
+        z-index: 2;
+        animation: riseIn .65s .12s cubic-bezier(.2,.8,.2,1) both;
+      }
+      @keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+      .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--teal); font-weight: 800; margin-bottom: 20px; box-shadow: 0 8px 22px rgba(8,124,117,.22); }
+      h1, h2, h3, p { margin-top: 0; }
+      .login-card h1 { font-size: 25px; margin-bottom: 8px; }
+      .muted, .subtle { color: #667085; }
+      label { display: block; font-size: 13px; font-weight: 650; margin: 14px 0 6px; }
+      input, select { width: 100%; padding: 10px 11px; border: 1px solid #d0d5dd; border-radius: 8px; background: white; }
+      .primary, .secondary, .danger { border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+      .primary { color: white; background: var(--teal); box-shadow: 0 8px 18px rgba(8,124,117,.16); }
+      .primary:hover { background: var(--teal-dark); box-shadow: 0 10px 24px rgba(8,124,117,.24); transform: translateY(-1px); }
+      .primary:disabled { opacity: .65; cursor: wait; }
+      .login-card .primary { width: 100%; margin-top: 22px; }
+      .role-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin: 18px 0 8px; }
+      .role-option {
+        min-height: 62px;
+        border: 1px solid #dce7e3;
+        border-radius: 10px;
+        background: #f8fbfa;
+        color: #52716b;
+        padding: 8px 4px;
+        font-size: 11px;
+        line-height: 1.2;
+        cursor: pointer;
+      }
+      .role-option strong { display: block; color: #2d4742; font-size: 12px; margin-bottom: 4px; }
+      .role-option.active { border-color: var(--teal); background: #edf8f5; color: var(--teal-dark); box-shadow: 0 7px 18px rgba(8,124,117,.08); }
+      .role-option.active strong { color: var(--teal-dark); }
+      #selectedRoleDescription { min-height: 38px; margin: 8px 0 0; color: #667085; font-size: 12px; line-height: 1.55; }
+      .auth-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+      .auth-mode button { border: 1px solid #dce7e3; background: #f8fbfa; color: #62766f; border-radius: 9px; padding: 9px; cursor: pointer; font-weight: 700; }
+      .auth-mode button.active { border-color: var(--teal); background: #edf8f5; color: var(--teal-dark); }
+      .secondary { color: #344054; background: white; border: 1px solid #d0d5dd; }
+      .danger { color: #b42318; background: #fef3f2; }
+      .error { min-height: 20px; color: #b42318; margin: 12px 0 0; font-size: 14px; }
+      .app { min-height: 100vh; display: grid; grid-template-columns: 235px 1fr; }
+      aside { background: #123a36; border-right: 0; padding: 20px 14px; color: white; }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; padding: 0 8px 26px; }
+      .brand .brand-mark { margin: 0; width: 36px; height: 36px; border-radius: 10px; font-size: 13px; }
+      .nav-label { color: #8fb1ab; font-size: 11px; font-weight: 750; letter-spacing: .08em; padding: 10px; text-transform: uppercase; }
+      nav { display: grid; gap: 4px; }
+      nav button { text-align: left; width: 100%; color: #bdd0cc; border: 0; background: transparent; padding: 11px 12px; border-radius: 8px; cursor: pointer; }
+      nav button.active { background: rgba(255,255,255,.11); color: white; font-weight: 700; box-shadow: inset 3px 0 var(--orange); }
+      nav button:hover { background: rgba(255,255,255,.07); color: white; }
+      .main { min-width: 0; }
+      header { height: 66px; display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 0 28px; background: white; border-bottom: 1px solid #e4e7ec; }
+      .user-info { text-align: right; font-size: 13px; }
+      .user-info strong { display: block; }
+      .user-info span { color: #667085; }
+      .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #1849a9; background: #eff4ff; font-weight: 750; }
+      .content { width: min(1260px, 100%); padding: 28px; margin: 0 auto; }
+      .eyebrow { color: #667085; font-size: 12px; margin-bottom: 8px; }
+      .page-title { font-size: 25px; margin-bottom: 8px; }
+      .intro { color: #667085; margin-bottom: 22px; }
+      .notice { border-radius: 9px; padding: 12px 14px; margin-bottom: 18px; font-size: 13px; line-height: 1.5; }
+      .info { background: #eff8ff; border: 1px solid #b2ddff; color: #1849a9; }
+      .warning { background: #fffaeb; border: 1px solid #fedf89; color: #7a2e0e; }
+      .success { background: #ecfdf3; border: 1px solid #abefc6; color: #05603a; }
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .card { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 17px; min-width: 0; box-shadow: 0 8px 24px rgba(31,69,62,.04); animation: riseIn .45s both; }
+      .card h3 { font-size: 14px; margin-bottom: 9px; }
+      .metric { font-size: 25px; font-weight: 750; }
+      .metric-caption { font-size: 12px; color: #667085; margin-top: 4px; }
+      .panel { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 16px; box-shadow: 0 8px 24px rgba(31,69,62,.035); animation: riseIn .45s both; }
+      .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+      .panel h2 { font-size: 16px; margin: 0; }
+      .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+      .form-grid label { margin-top: 0; }
+      .form-grid button { margin-top: 19px; }
+      .scroll { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; min-width: 600px; font-size: 13px; }
+      th, td { padding: 10px 9px; border-bottom: 1px solid #eaecf0; text-align: left; vertical-align: middle; }
+      th { color: #667085; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+      td .secondary, td .primary { padding: 6px 9px; font-size: 12px; margin: 2px; }
+      .badge { display: inline-block; padding: 4px 8px; background: #f2f4f7; border-radius: 99px; color: #475467; font-size: 11px; font-weight: 700; }
+      .empty { color: #667085; padding: 20px 0; text-align: center; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .actions input, .actions select { width: auto; min-width: 140px; }
+      @media (max-width: 850px) {
+        .login-wrap { grid-template-columns: 1fr; }
+        .login-story { display: none; }
+        .login-card { width: min(430px, calc(100% - 32px)); }
+        .app { grid-template-columns: 1fr; }
+        aside { border: 0; border-bottom: 1px solid #e4e7ec; padding: 10px 14px; }
+        .brand { padding: 0 4px 10px; }
+        .nav-label { display: none; }
+        nav { display: flex; overflow-x: auto; }
+        nav button { white-space: nowrap; width: auto; }
+        header { height: 58px; padding: 0 14px; }
+        .content { padding: 22px 14px; }
+        .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .form-grid { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 520px) {
+        .grid, .form-grid { grid-template-columns: 1fr; }
+        .role-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .role-option:last-child { grid-column: 1 / -1; }
+        header { gap: 9px; }
+        .user-info { font-size: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="loginScreen" class="login-wrap">
+      <div class="login-story">
+        <div class="brand"><div class="brand-mark">OA</div><span>Order-to-Audit</span></div>
+        <div class="story-copy">
+          <div class="kicker">Factory operations, connected</div>
+          <h1>From order<br>to <em>audit.</em></h1>
+          <p>One clear system for field sales, factory production, inventory, GST billing and monthly accounts.</p>
+          <div class="story-metrics">
+            <div><strong>5 roles</strong><span>Purpose-built access</span></div>
+            <div><strong>One ledger</strong><span>Every stock movement</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="login-card">
+        <div class="brand-mark">OA</div>
+        <h1>Order-to-Audit</h1>
+        <div class="auth-mode" aria-label="Authentication mode">
+          <button type="button" id="showLoginMode" class="active">Sign in</button>
+          <button type="button" id="showRegisterMode">Create account</button>
+        </div>
+        <p class="muted" id="authDescription">Choose your role, then enter your account details.</p>
+        <div id="rolePicker" class="role-picker" aria-label="Select login role">
+          <button type="button" class="role-option" data-role="SALESMAN"><strong>Salesman</strong>Field sales</button>
+          <button type="button" class="role-option" data-role="FACTORY_ADMIN"><strong>Admin</strong>Billing</button>
+          <button type="button" class="role-option" data-role="PRODUCTION_SUPERVISOR"><strong>Production</strong>Factory floor</button>
+          <button type="button" class="role-option" data-role="ACCOUNTANT_AUDITOR"><strong>Auditor</strong>Reports</button>
+          <button type="button" class="role-option" data-role="OWNER"><strong>Owner</strong>Summary</button>
+        </div>
+        <p id="selectedRoleDescription">Select the role assigned to your account.</p>
+        <form id="loginForm">
+          <div id="nameField" class="hidden">
+            <label for="fullName">Full name</label>
+            <input id="fullName" placeholder="Enter your full name" autocomplete="name" />
+          </div>
+          <label for="username">Email</label>
+          <input id="username" placeholder="Enter your email address" autocomplete="username" required />
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+          <button id="submit" class="primary" type="submit">Sign in</button>
+        </form>
+        <p id="error" class="error" role="alert"></p>
+      </div>
+    </section>
+    <div id="appScreen" class="app hidden">
+      <aside>
+        <div class="brand"><div class="brand-mark">OA</div><span>Order-to-Audit</span></div>
+        <div class="nav-label">WORKSPACE</div>
+        <nav id="nav"></nav>
+      </aside>
+      <div class="main">
+        <header>
+          <div class="user-info"><strong id="userName"></strong><span id="userRole"></span></div>
+          <div id="avatar" class="avatar"></div>
+          <button id="logout" class="secondary" type="button">Sign out</button>
+        </header>
+        <main class="content">
+          <p id="crumb" class="eyebrow"></p>
+          <h1 id="pageTitle" class="page-title"></h1>
+          <p id="pageIntro" class="intro"></p>
+          <div id="pageContent"></div>
+          <p class="subtle" style="font-size:12px;margin-top:24px">Prototype uses dummy business data. Amounts shown in ₹ unless stated otherwise.</p>
+        </main>
+      </div>
+    </div>
+    <script>
+      const tokenKey = 'order-to-audit-token';
+      let selectedRole = null;
+      let authMode = 'login';
+      const roleDescriptions = {
+        SALESMAN: 'Create customer orders, track status, and view your own sales.',
+        FACTORY_ADMIN: 'Verify orders, post GST invoices, dispatch goods, and collect payments.',
+        PRODUCTION_SUPERVISOR: 'Receive materials, issue BOM quantities, and complete production runs.',
+        ACCOUNTANT_AUDITOR: 'View sales, GST, purchase, stock, production, and collection reports.',
+        OWNER: 'Monitor daily orders, stock alerts, receivables, and production cost.'
+      };
+      const roleLabels = {
+        SALESMAN: 'Salesman', FACTORY_ADMIN: 'Factory Admin',
+        PRODUCTION_SUPERVISOR: 'Production Supervisor',
+        ACCOUNTANT_AUDITOR: 'Accountant / Auditor', OWNER: 'Owner'
+      };
+      const pagePermissions = {
+        overview: ['SALESMAN', 'FACTORY_ADMIN', 'PRODUCTION_SUPERVISOR', 'ACCOUNTANT_AUDITOR', 'OWNER'],
+        orders: ['SALESMAN', 'FACTORY_ADMIN', 'OWNER'],
+        production: ['PRODUCTION_SUPERVISOR', 'FACTORY_ADMIN', 'OWNER'],
+        stock: ['SALESMAN', 'FACTORY_ADMIN', 'PRODUCTION_SUPERVISOR', 'ACCOUNTANT_AUDITOR', 'OWNER'],
+        collections: ['FACTORY_ADMIN', 'OWNER'],
+        reports: ['FACTORY_ADMIN', 'PRODUCTION_SUPERVISOR', 'ACCOUNTANT_AUDITOR', 'OWNER']
+      };
+      const pageLabels = { overview: 'Overview', orders: 'Orders', production: 'Production & Purchases', stock: 'Inventory', collections: 'Collections', reports: 'Reports' };
+      let currentUser = null;
+      let currentPage = 'overview';
+      let masterData = null;
+
+      const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+      const money = paise => '₹' + (Number(paise || 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const api = async (path, options = {}, token = localStorage.getItem(tokenKey)) => {
+        const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}), Authorization: 'Bearer ' + token };
+        const response = await fetch('/api' + path, { ...options, headers });
+        const type = response.headers.get('content-type') || '';
+        const body = type.includes('application/json') ? await response.json() : await response.text();
+        if (!response.ok) throw new Error(body.error || 'Request failed');
+        return body;
+      };
+      const showMessage = (message, kind = 'success') => {
+        document.querySelector('#pageContent').insertAdjacentHTML('afterbegin', `<div class="notice ${kind}">${esc(message)}</div>`);
+      };
+      const selectOptions = (rows, label, value = 'id') => rows.map(row => `<option value="${esc(row[value])}">${esc(row[label])}</option>`).join('');
+      const table = (headers, rows) => `<div class="scroll"><table><thead><tr>${headers.map(item => `<th>${esc(item)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td class="empty" colspan="${headers.length}">No records yet</td></tr>`}</tbody></table></div>`;
+
+      function setPage(page) {
+        currentPage = page;
+        document.querySelectorAll('#nav button').forEach(button => button.classList.toggle('active', button.dataset.page === page));
+        document.querySelector('#crumb').textContent = 'WORKSPACE / ' + pageLabels[page].toUpperCase();
+        document.querySelector('#pageTitle').textContent = pageLabels[page];
+        document.querySelector('#pageIntro').textContent = ({
+          overview: 'Live status from orders, production, stock, and collections.',
+          orders: 'Submit sales orders or verify the team’s incoming orders.',
+          production: 'Receive ingredients and packaging, then record BOM-based production.',
+          stock: 'Balances below are calculated from the stock movement ledger.',
+          collections: 'Record customer payments against posted invoices.',
+          reports: 'Filter and export business, GST, stock, and production reports.'
+        })[page];
+        renderPage().catch(error => showMessage(error.message, 'warning'));
+      }
+
+      function showWorkspace(user) {
+        currentUser = user;
+        document.querySelector('#loginScreen').classList.add('hidden');
+        document.querySelector('#appScreen').classList.remove('hidden');
+        document.querySelector('#userName').textContent = user.name;
+        const role = user.roles[0] || 'USER';
+        document.querySelector('#userRole').textContent = roleLabels[role] || role;
+        document.querySelector('#avatar').textContent = user.name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+        const allowed = Object.keys(pagePermissions).filter(page => pagePermissions[page].includes(role));
+        document.querySelector('#nav').innerHTML = allowed.map(page => `<button type="button" data-page="${page}">${pageLabels[page]}</button>`).join('');
+        document.querySelector('#nav').onclick = event => {
+          const button = event.target.closest('button[data-page]');
+          if (button) setPage(button.dataset.page);
+        };
+        setPage(allowed[0] === 'overview' ? 'overview' : allowed[0]);
+      }
+
+      async function loadMasters() {
+        if (!masterData) masterData = await api('/masters');
+        return masterData;
+      }
+
+      async function renderPage() {
+        const host = document.querySelector('#pageContent');
+        host.innerHTML = '<div class="panel subtle">Loading…</div>';
+        if (currentPage === 'overview') return renderOverview(host);
+        if (currentPage === 'orders') return renderOrders(host);
+        if (currentPage === 'production') return renderProduction(host);
+        if (currentPage === 'stock') return renderStock(host);
+        if (currentPage === 'collections') return renderCollections(host);
+        if (currentPage === 'reports') return renderReports(host);
+      }
+
+      async function renderOverview(host) {
+        const data = await api('/dashboard');
+        const latest = data.latestProductionRun;
+        const cards = [
+          ['Today’s orders', data.todayOrderCount, 'Orders created today'],
+          ['Open receivables', money(data.outstandingPaise), 'Unpaid posted invoices'],
+          ['Finished goods', data.finishedGoods.map(item => `${esc(item.name)}: ${item.balance} ${esc(item.unit)}`).join('<br>') || 'No finished goods']
+        ];
+        host.innerHTML = `<div class="grid">${cards.map(([label, value, caption]) => `<article class="card"><h3>${label}</h3><div class="metric">${value}</div><div class="metric-caption">${caption || ''}</div></article>`).join('')}</div>
+          <section class="panel"><div class="panel-head"><h2>Recent orders</h2><button class="secondary" data-go="orders">View orders</button></div>
+          ${table(['Order', 'Customer', 'Status', 'Created'], data.recentOrders.map(order => `<tr><td>${esc(order.order_number)}</td><td>${esc(order.customer)}</td><td><span class="badge">${esc(order.status)}</span></td><td>${esc(order.created_at)}</td></tr>`))}</section>
+          <section class="panel"><div class="panel-head"><h2>Inventory alerts</h2><button class="secondary" data-go="stock">View inventory</button></div>
+          ${data.lowStock.length ? table(['Item', 'Balance', 'Minimum'], data.lowStock.map(item => `<tr><td>${esc(item.name)}</td><td>${item.balance} ${esc(item.unit)}</td><td>${item.minimum_stock}</td></tr>`)) : '<p class="subtle">No minimum-stock alerts configured.</p>'}
+          ${latest ? `<p>Latest run: ${esc(latest.run_number)} · output ${latest.actual_good_output}/${latest.planned_output} · cost ${money(latest.cost_per_packet_paise)} per packet</p>` : ''}</section>`;
+        host.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => setPage(button.dataset.go)));
+      }
+
+      async function renderOrders(host) {
+        const [orders, masters] = await Promise.all([api('/orders'), loadMasters()]);
+        const salesman = currentUser.roles.includes('SALESMAN');
+        const invoices = salesman ? [] : await api('/invoices');
+        const rows = orders.map(order => {
+          const lineText = order.lines.map(line => `${esc(line.product)} × ${line.quantity}`).join('<br>');
+          let buttons = '';
+          if (!salesman && order.status === 'SUBMITTED') buttons += `<button class="primary" data-action="approve" data-id="${order.id}">Approve</button> <button class="secondary" data-action="reject" data-id="${order.id}">Reject</button>`;
+          if (!salesman && order.status === 'APPROVED') buttons += `<button class="primary" data-action="invoice" data-id="${order.id}">Create invoice</button>`;
+          return `<tr><td>${esc(order.order_number)}</td><td>${esc(order.customer)} (${esc(order.state)})</td><td>${lineText}</td><td><span class="badge">${esc(order.status)}</span></td><td>${buttons || '—'}</td></tr>`;
+        });
+        const productOptions = masters.products.map(product => `<option value="${product.id}">${esc(product.name)} · ${money(product.selling_price_paise)}/packet</option>`).join('');
+        host.innerHTML = `${salesman ? `<section class="panel"><h2>Place an order</h2><form id="orderForm" class="form-grid">
+          <div><label>Customer</label><select name="customerId" required>${selectOptions(masters.customers, 'name')}</select></div>
+          <div><label>Product</label><select name="productId" required>${productOptions}</select></div>
+          <div><label>Quantity (packets)</label><input name="quantity" type="number" min="1" value="1" required></div>
+          <p id="orderEstimate" class="subtle" style="grid-column:1/-1;margin:0"></p>
+          <button class="primary" type="submit">Submit order</button></form></section>` : ''}
+          <section class="panel"><div class="panel-head"><h2>${salesman ? 'My orders' : 'Incoming orders'}</h2><button class="secondary" data-refresh>Refresh</button></div>
+          ${table(['Order', 'Customer', 'Products', 'Status', 'Action'], rows)}</section>
+          ${!salesman ? `<section class="panel"><h2>Invoices & dispatch</h2>${table(['Invoice', 'Customer', 'Total', 'Status', 'Action'], invoices.map(invoice => {
+            const action = invoice.remaining_quantity === 0 ? 'Fully dispatched'
+              : invoice.dispatch_shortage > 0
+                ? `<span class="badge">Short ${invoice.dispatch_shortage}</span> <button class="primary" data-dispatch="${invoice.id}" data-quantity="${invoice.remaining_quantity - invoice.dispatch_shortage}">Dispatch available</button>`
+                : `<button class="primary" data-dispatch="${invoice.id}">Dispatch remaining</button>`;
+            return `<tr><td>${esc(invoice.invoice_number)}</td><td>${esc(invoice.customer)}</td><td>${money(invoice.total_paise)}</td><td>${esc(invoice.status)}</td><td><button class="secondary" data-print="${invoice.id}">Print / Save PDF</button> ${action}</td></tr>`;
+          }))}</section>` : ''}`;
+        const orderForm = host.querySelector('#orderForm');
+        const updateEstimate = () => {
+          if (!orderForm) return;
+          const product = masters.products.find(item => item.id === Number(orderForm.elements.namedItem('productId').value));
+          const quantity = Number(orderForm.elements.namedItem('quantity').value || 0);
+          if (!product || !Number.isSafeInteger(quantity) || quantity <= 0) {
+            host.querySelector('#orderEstimate').textContent = 'Enter a packet quantity to see the estimate.';
+            return;
+          }
+          const taxable = quantity * product.selling_price_paise;
+          const tax = Math.round(taxable * product.gst_rate_basis_points / 10000);
+          host.querySelector('#orderEstimate').textContent = `Before tax: ${money(taxable)} · GST: ${money(tax)} · Estimated total: ${money(taxable + tax)}`;
+        };
+        const orderProductSelect = orderForm?.elements.namedItem('productId');
+        const orderQuantityInput = orderForm?.elements.namedItem('quantity');
+        orderProductSelect?.addEventListener('change', updateEstimate);
+        orderQuantityInput?.addEventListener('input', updateEstimate);
+        updateEstimate();
+        orderForm?.addEventListener('submit', async event => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          try {
+            const result = await api('/orders', { method: 'POST', body: JSON.stringify({
+              customerId: Number(form.get('customerId')),
+              lines: [{ productId: Number(form.get('productId')), quantity: Number(form.get('quantity')) }]
+            }) });
+            masterData = null;
+            await renderPage();
+            showMessage(`Order ${result.orderNumber} submitted.`);
+          } catch (error) { showMessage(error.message, 'warning'); }
+        });
+        host.querySelector('[data-refresh]')?.addEventListener('click', () => renderPage());
+        host.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', async () => {
+          const id = button.dataset.id;
+          try {
+            if (button.dataset.action === 'approve') {
+              const result = await api(`/orders/${id}/approve`, { method: 'POST', body: '{}' });
+              await renderPage();
+              if (result.shortages.length) showMessage('Approved, but stock shortage: ' + result.shortages.map(line => `${line.product}: ${line.shortage} short`).join(', '), 'warning');
+              else showMessage('Order approved. You can now create an invoice.');
+            } else if (button.dataset.action === 'reject') {
+              const reason = prompt('Reason for rejection:');
+              if (!reason) return;
+              await api(`/orders/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) });
+              await renderPage();
+              showMessage('Order rejected.');
+            } else {
+              const invoice = await api(`/orders/${id}/invoice`, { method: 'POST', body: '{}' });
+              await renderPage();
+              showMessage(`Invoice ${invoice.invoiceNumber} created. Total ${money(invoice.totalPaise)}.`);
+            }
+          } catch (error) { showMessage(error.message, 'warning'); }
+        }));
+        host.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', async () => {
+          const printWindow = window.open('', '_blank');
+          if (!printWindow) {
+            showMessage('Allow pop-ups to print this invoice.', 'warning');
+            return;
+          }
+          try {
+            const invoice = await api(`/invoices/${button.dataset.print}`);
+            const rows = invoice.lines.map(line => `<tr><td>${esc(line.description)}</td><td>${esc(line.hsn_code)}</td><td>${line.quantity}</td><td>${money(line.rate_paise)}</td><td>${money(line.taxable_value_paise)}</td><td>${money(line.cgst_paise + line.sgst_paise + line.igst_paise)}</td><td>${money(line.total_paise)}</td></tr>`).join('');
+            printWindow.document.write(`<html><head><title>${esc(invoice.invoice_number)}</title><style>body{font:14px Arial;margin:36px;color:#182230}h1{font-size:22px}.line{color:#667085}table{width:100%;border-collapse:collapse;margin:24px 0}td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}.totals{margin-left:auto;width:300px}.totals td{border:0}.print{padding:10px 16px}@media print{.print{display:none}}</style></head><body><button class="print" onclick="window.print()">Print / Save as PDF</button><h1>Tax Invoice</h1><p><strong>${esc(invoice.invoice_number)}</strong> · ${esc(invoice.invoice_date)}</p><p>Seller: Sample South Indian Snacks Factory<br>Place of supply: ${esc(invoice.place_of_supply_state)}</p><p>Bill to: <strong>${esc(invoice.customer_name)}</strong><br>${esc(invoice.customer_address)}${invoice.customer_gstin ? `<br>GSTIN: ${esc(invoice.customer_gstin)}` : ''}</p><table><thead><tr><th>Description</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><table class="totals"><tr><td>Taxable value</td><td>${money(invoice.taxable_value_paise)}</td></tr><tr><td>CGST</td><td>${money(invoice.cgst_paise)}</td></tr><tr><td>SGST</td><td>${money(invoice.sgst_paise)}</td></tr><tr><td>IGST</td><td>${money(invoice.igst_paise)}</td></tr><tr><th>Total</th><th>${money(invoice.total_paise)}</th></tr></table></body></html>`);
+            printWindow.document.close();
+            printWindow.focus();
+          } catch (error) {
+            printWindow.close();
+            showMessage(error.message, 'warning');
+          }
+        }));
+        host.querySelectorAll('[data-dispatch]').forEach(button => button.addEventListener('click', async () => {
+          try {
+            const details = await api(`/invoices/${button.dataset.dispatch}`);
+            const dispatchLines = details.lines.map(line => ({
+              invoiceLineId: line.id,
+              quantity: Math.min(
+                line.quantity - line.dispatched_quantity,
+                Math.max(0, line.available_stock)
+              )
+            })).filter(line => line.quantity > 0);
+            const body = dispatchLines.length ? { lines: dispatchLines } : {};
+            const result = await api(`/invoices/${button.dataset.dispatch}/dispatch`, { method: 'POST', body: JSON.stringify(body) });
+            await renderPage();
+            showMessage(`Dispatch recorded for ${result.dispatchedQuantity} packet(s).`);
+          } catch (error) { showMessage(error.message, 'warning'); }
+        }));
+      }
+
+      async function renderProduction(host) {
+        const [masters, runs, purchases] = await Promise.all([loadMasters(), api('/production-runs'), api('/purchases')]);
+        const orderedItems = [...masters.items].sort((left, right) => left.code === 'FLOUR' ? -1 : right.code === 'FLOUR' ? 1 : left.name.localeCompare(right.name));
+        const materialOptions = orderedItems.map(item => `<option value="${item.id}" data-unit="${esc(item.purchase_unit_code)}">${esc(item.name)} (${esc(item.purchase_unit_code)})</option>`).join('');
+        host.innerHTML = `<div class="notice info">Production completion posts material issues and finished-goods output to the stock ledger. Variance and packet cost are calculated from actual entries.</div>
+          <section class="panel"><h2>Record purchase</h2><form id="purchaseForm" class="form-grid">
+          <div><label>Supplier</label><select name="supplierId">${selectOptions(masters.suppliers, 'name')}</select></div>
+          <div><label>Item</label><select name="itemId">${materialOptions}</select></div>
+          <div><label>Quantity in displayed unit</label><input name="quantity" type="number" min="0.001" step="0.001" value="60" required></div>
+          <div><label>Rate (₹ per displayed unit)</label><input name="rateRupees" type="number" min="0" step="0.01" value="45" required></div>
+          <button class="primary" type="submit">Receive purchase</button></form></section>
+          <section class="panel"><h2>Start production run</h2><form id="runForm" class="form-grid">
+          <div><label>Product</label><select name="productId">${selectOptions(masters.products, 'name')}</select></div>
+          <div><label>Number of BOM batches</label><input name="batchSize" type="number" min="1" value="1" required></div>
+          <button class="primary" type="submit">Start run</button></form></section>
+          <section class="panel"><h2>Active bill of materials</h2>${table(['Product', 'Batch size', 'Expected output', 'Material', 'Standard quantity', 'Unit', 'Tolerance'], masters.boms.map(line => `<tr><td>${esc(line.product)}</td><td>${line.batch_size}</td><td>${line.expected_output} packets</td><td>${esc(line.item)}</td><td>${line.standard_quantity}</td><td>${esc(line.unit_code)}</td><td>${Number(line.tolerance_basis_points) / 100}%</td></tr>`))}</section>
+          ${runs.length ? `<section class="panel"><h2>Production runs</h2>${table(['Run', 'Product', 'Planned output', 'Status', 'Action'], runs.map(run => `<tr><td>${esc(run.run_number)}</td><td>${esc(run.product)}</td><td>${run.planned_output}</td><td>${esc(run.status)}</td><td>${run.status === 'IN_PROGRESS' ? `<button class="primary" data-complete="${run.id}">Enter actuals</button>` : `${run.actual_good_output} good · yield ${Number(run.yield_variance_basis_points || 0) / 100}% · ${money(run.cost_per_packet_paise)}/packet`}</td></tr>`))}</section>` : ''}
+          <section class="panel"><h2>Purchase history</h2>${table(['Purchase', 'Supplier', 'Date', 'Total'], purchases.map(purchase => `<tr><td>${esc(purchase.purchase_number)}</td><td>${esc(purchase.supplier)}</td><td>${esc(purchase.purchase_date)}</td><td>${money(purchase.total_paise)}</td></tr>`))}</section>`;
+        host.querySelector('#purchaseForm').addEventListener('submit', async event => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          const item = masters.items.find(entry => entry.id === Number(form.get('itemId')));
+          try {
+            const result = await api('/purchases', { method: 'POST', body: JSON.stringify({
+              supplierId: Number(form.get('supplierId')),
+              lines: [{ itemId: item.id, quantity: Number(form.get('quantity')), unitCode: item.purchase_unit_code, ratePaise: Math.round(Number(form.get('rateRupees')) * 100) }]
+            }) });
+            masterData = null;
+            await renderPage();
+            showMessage(`Purchase ${result.purchaseNumber} received. Total ${money(result.subtotalPaise)}.`);
+          } catch (error) { showMessage(error.message, 'warning'); }
+        });
+        host.querySelector('#purchaseForm').elements.namedItem('itemId').addEventListener('change', event => {
+          const item = masters.items.find(entry => entry.id === Number(event.currentTarget.value));
+          const multiplier = item.purchase_unit_code === 'kg' || item.purchase_unit_code === 'l' ? 1000 : 1;
+          const currentRate = item.weighted_average_cost_micro_paise / 100000000 * multiplier;
+          host.querySelector('#purchaseForm').elements.rateRupees.value =
+            item.code === 'FLOUR' ? '45' : currentRate.toFixed(2);
+        });
+        host.querySelector('#runForm').addEventListener('submit', async event => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          try {
+            const run = await api('/production-runs', { method: 'POST', body: JSON.stringify({ productId: Number(form.get('productId')), batchSize: Number(form.get('batchSize')) }) });
+            await renderPage();
+            showMessage(`Production run ${run.runNumber} started.`);
+          } catch (error) { showMessage(error.message, 'warning'); }
+        });
+        host.querySelectorAll('[data-complete]').forEach(button => button.addEventListener('click', async () => {
+          const runId = button.dataset.complete;
+          try {
+            const details = await api(`/production-runs/${runId}`);
+            const fields = details.materials.map(material => {
+              const item = masters.items.find(entry => entry.id === material.item_id);
+              const unitCode = item.code === 'FLOUR' || item.code === 'SPICE' ? 'kg'
+                : item.code === 'OIL' ? 'l' : item.purchase_unit_code;
+              const multiplier = unitCode === 'kg' || unitCode === 'l' ? 1000 : 1;
+              let value = material.planned_quantity / multiplier;
+              if (item.code === 'OIL') value = 10.5;
+              if (item.code === 'POUCH') value = 194;
+              if (item.code === 'CARTON') value = 9;
+              return `<div><label>${esc(item.name)} (${esc(unitCode)})</label><input type="number" step="0.001" min="0" name="material-${item.id}" data-material="${item.id}" data-unit="${esc(unitCode)}" value="${value}" required></div>`;
+            }).join('');
+            const cell = button.parentElement;
+            cell.innerHTML = `<form class="complete-form"><div>${fields}<label>Good packets</label><input name="good" type="number" min="1" value="${details.planned_output - 12}" required><label>Damaged output</label><input name="damaged" type="number" min="0" value="6"><label>Labour (₹)</label><input name="labour" type="number" min="0" step="0.01" value="1200"><label>Gas / power (₹)</label><input name="overhead" type="number" min="0" step="0.01" value="600"><label>Unused pouches returned</label><input name="returnedPouches" type="number" min="0" value="0"><button class="primary" type="submit">Complete production</button></div></form>`;
+            cell.querySelector('form').addEventListener('submit', async event => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const values = new FormData(form);
+              const actualMaterials = [...form.querySelectorAll('[data-material]')].map(input => ({
+                itemId: Number(input.dataset.material), actualQuantity: Number(input.value), unitCode: input.dataset.unit
+              }));
+              const returned = Number(values.get('returnedPouches'));
+              const pouch = masters.items.find(item => item.code === 'POUCH');
+              try {
+                const result = await api(`/production-runs/${runId}/complete`, { method: 'POST', body: JSON.stringify({
+                  actualGoodOutput: Number(values.get('good')), damagedOutput: Number(values.get('damaged')),
+                  labourCostPaise: Math.round(Number(values.get('labour')) * 100),
+                  overheadCostPaise: Math.round(Number(values.get('overhead')) * 100),
+                  materials: actualMaterials,
+                  returnedPackaging: returned > 0 && pouch ? [{ itemId: pouch.id, quantity: returned, unitCode: 'piece' }] : [],
+                  remarks: returned > 0 ? `${returned} unused pouches returned to stock` : undefined
+                }) });
+                masterData = null;
+                await renderPage();
+                const flagged = result.materials.filter(item => item.flagged).map(item => item.item + ' ' + item.variancePercent + '%');
+                showMessage(`Run complete. Yield ${result.yieldVariancePercent}%; cost ${money(result.costPerPacketPaise)}/packet. ${flagged.length ? 'Flagged: ' + flagged.join(', ') : ''}`, result.yieldFlagged || flagged.length ? 'warning' : 'success');
+              } catch (error) { showMessage(error.message, 'warning'); }
+            });
+          } catch (error) { showMessage(error.message, 'warning'); }
+        }));
+      }
+
+      async function renderStock(host) {
+        const stock = await api('/stock');
+        host.innerHTML = `<div class="notice info">On-hand values are derived by summing the immutable stock ledger. Money values are integer paise in the database.</div>
+          <section class="panel"><h2>Raw materials & packaging</h2>${table(['Code', 'Item', 'Type', 'On hand', 'Weighted-average rate'], stock.items.map(item => `<tr><td>${esc(item.code)}</td><td>${esc(item.name)}</td><td>${esc(item.item_type)}</td><td>${item.balance} ${esc(item.unit)}</td><td>₹${(item.weighted_average_cost_micro_paise / 100000000).toFixed(4)} per ${esc(item.unit)}</td></tr>`))}</section>
+          <section class="panel"><h2>Finished goods</h2>${table(['Code', 'Product', 'On hand'], stock.products.map(item => `<tr><td>${esc(item.code)}</td><td>${esc(item.name)}</td><td>${item.balance} ${esc(item.unit)}</td></tr>`))}</section>`;
+      }
+
+      async function renderCollections(host) {
+        const invoices = await api('/invoices');
+        const receivables = await api('/receivables');
+        const invoiceOptions = invoices.map(invoice => `<option value="${invoice.id}">${esc(invoice.invoice_number)} · ${esc(invoice.customer)} · ${money(invoice.total_paise)}</option>`).join('');
+        host.innerHTML = `<section class="panel"><h2>Record payment</h2><form id="paymentForm" class="form-grid">
+          <div><label>Invoice</label><select name="invoiceId" required>${invoiceOptions}</select></div>
+          <div><label>Amount (₹)</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+          <div><label>Method / reference</label><input name="reference" value="Cash collection"></div>
+          <button class="primary" type="submit">Record payment</button></form></section>
+          <section class="panel"><h2>Customer outstanding</h2>${table(['Invoice', 'Customer', 'Date', 'Age (days)', 'Ageing bucket', 'Outstanding'], receivables.map(row => `<tr><td>${esc(row.invoice_number)}</td><td>${esc(row.customer)}</td><td>${esc(row.invoice_date)}</td><td>${row.age_days}</td><td>${esc(row.ageing_bucket)}</td><td>${money(row.outstanding_paise)}</td></tr>`))}</section>`;
+        host.querySelector('#paymentForm').addEventListener('submit', async event => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          try {
+            const result = await api('/payments', { method: 'POST', body: JSON.stringify({
+              invoiceId: Number(form.get('invoiceId')), amountPaise: Math.round(Number(form.get('amount')) * 100),
+              paymentMethod: 'Cash', reference: form.get('reference')
+            }) });
+            await renderPage();
+            showMessage(`Payment recorded. Remaining outstanding ${money(result.outstandingPaise)}.`);
+          } catch (error) { showMessage(error.message, 'warning'); }
+        });
+      }
+
+      async function renderReports(host) {
+        host.innerHTML = `<section class="panel"><form id="reportForm" class="form-grid">
+          <div><label>Report</label><select name="report"><option value="sales">Sales register</option><option value="gst">GST outward supplies</option><option value="purchases">Purchase register</option><option value="production">Production & yield</option><option value="variance">Planned vs actual consumption</option><option value="ledger">Stock ledger</option><option value="receivables">Receivables</option></select></div>
+          <div><label>From</label><input name="from" type="date"></div><div><label>To</label><input name="to" type="date"></div>
+          <button class="primary" type="submit">Run report</button><button class="secondary" type="button" id="csv">Export CSV</button></form></section><div id="reportResult"></div>`;
+        const form = host.querySelector('#reportForm');
+        const run = async (wantCsv = false) => {
+          const values = new FormData(form);
+          const kind = values.get('report');
+          const query = `?from=${encodeURIComponent(values.get('from') || '1900-01-01')}&to=${encodeURIComponent(values.get('to') || '2999-12-31')}`;
+          lastReport = kind;
+          if (wantCsv) {
+            const filename = (kind === 'ledger' ? 'stock' : kind) + '.csv';
+            const response = await fetch('/api/exports/' + filename + query, { headers: { Authorization: 'Bearer ' + localStorage.getItem(tokenKey) } });
+            if (!response.ok) throw new Error('CSV export failed');
+            const blob = await response.blob();
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            return;
+          }
+          const endpoint = { sales: '/reports/sales', gst: '/reports/gst', purchases: '/reports/purchases', production: '/reports/production', variance: '/reports/production-variance', ledger: '/reports/stock-ledger', receivables: '/receivables' }[kind];
+          const data = await api(endpoint + query);
+          const rows = data.map(row => `<tr>${Object.values(row).map(value => `<td>${esc(value)}</td>`).join('')}</tr>`);
+          host.querySelector('#reportResult').innerHTML = `<section class="panel"><h2>${esc(pageLabels.reports)} · ${esc(kind)}</h2>${data.length ? table(Object.keys(data[0]), rows) : '<p class="empty">No records in this date range</p>'}</section>`;
+        };
+        form.addEventListener('submit', event => { event.preventDefault(); run().catch(error => showMessage(error.message, 'warning')); });
+        host.querySelector('#csv').addEventListener('click', () => run(true).catch(error => showMessage(error.message, 'warning')));
+        run().catch(error => showMessage(error.message, 'warning'));
+      }
+
+      document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => {
+        selectedRole = button.dataset.role;
+        document.querySelectorAll('.role-option').forEach(option => option.classList.toggle('active', option === button));
+        document.querySelector('#selectedRoleDescription').textContent = roleDescriptions[selectedRole];
+        document.querySelector('#error').textContent = '';
+        document.querySelector('#password').value = '';
+      }));
+
+      const setAuthMode = mode => {
+        authMode = mode;
+        document.querySelector('#showLoginMode').classList.toggle('active', mode === 'login');
+        document.querySelector('#showRegisterMode').classList.toggle('active', mode === 'register');
+        document.querySelector('#nameField').classList.toggle('hidden', mode !== 'register');
+        document.querySelector('#authDescription').textContent = mode === 'register'
+          ? 'Create one account using your email address and a password.'
+          : 'Choose your role, then enter your account details.';
+        document.querySelector('#submit').textContent = mode === 'register' ? 'Create account' : 'Sign in';
+        document.querySelector('#password').value = '';
+        document.querySelector('#error').textContent = '';
+        document.querySelector('#error').style.color = '#b42318';
+        if (mode === 'login') document.querySelector('#fullName').value = '';
+      };
+      document.querySelector('#showLoginMode').addEventListener('click', () => setAuthMode('login'));
+      document.querySelector('#showRegisterMode').addEventListener('click', () => setAuthMode('register'));
+
+      document.querySelector('#loginForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const errorElement = document.querySelector('#error');
+        const button = document.querySelector('#submit');
+        errorElement.style.color = '#b42318';
+        errorElement.textContent = '';
+        if (!selectedRole) {
+          errorElement.textContent = 'Please select your role before signing in.';
+          return;
+        }
+        button.disabled = true;
+        try {
+          if (authMode === 'register') {
+            const fullName = document.querySelector('#fullName').value.trim();
+            const email = document.querySelector('#username').value.trim();
+            const password = document.querySelector('#password').value;
+            if (!fullName) throw new Error('Enter your full name.');
+            if (password.length < 8) throw new Error('Password must contain at least 8 characters.');
+            const response = await fetch('/api/auth/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: fullName, email, password, role: selectedRole })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Unable to create account');
+            setAuthMode('login');
+            document.querySelector('#username').value = email;
+            document.querySelector('#password').value = '';
+            errorElement.textContent = '';
+            errorElement.style.color = '#05603a';
+            errorElement.textContent = 'Account created. Sign in with your email and password.';
+            return;
+          }
+          const response = await fetch('/api/auth/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: document.querySelector('#username').value, password: document.querySelector('#password').value })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Unable to sign in');
+          if (!data.user.roles.includes(selectedRole)) {
+            throw new Error(`These credentials do not belong to the ${roleLabels[selectedRole]} role.`);
+          }
+          localStorage.setItem(tokenKey, data.token);
+          masterData = null;
+          showWorkspace(data.user);
+        } catch (error) { errorElement.textContent = error.message; }
+        finally { button.disabled = false; }
+      });
+      document.querySelector('#logout').addEventListener('click', () => {
+        localStorage.removeItem(tokenKey);
+        currentUser = null;
+        selectedRole = null;
+        setAuthMode('login');
+        document.querySelectorAll('.role-option').forEach(option => option.classList.remove('active'));
+        document.querySelector('#selectedRoleDescription').textContent = 'Select the role assigned to your account.';
+        document.querySelector('#username').value = '';
+        document.querySelector('#fullName').value = '';
+        document.querySelector('#password').value = '';
+        document.querySelector('#appScreen').classList.add('hidden');
+        document.querySelector('#loginScreen').classList.remove('hidden');
+        document.querySelector('#password').value = '';
+      });
+      const token = localStorage.getItem(tokenKey);
+      if (token) api('/auth/me').then(data => showWorkspace(data.user)).catch(() => localStorage.removeItem(tokenKey));
+    </script>
+  </body>
+</html>
